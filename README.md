@@ -2,6 +2,10 @@
 
 유튜브 엉드루 채널 「재무 교수들이 학생에게 추천한 금융서」 및 Kester & Michael(2019) 논문의 Top 20 도서를 실전 투자·재무 도구로 구현한 웹 앱입니다.
 
+## 퀀트 팩터 실습기
+
+[실데이터 팩터 실습기](factor-lab/README.md)에서 시장·규모·가치·모멘텀으로 수익률을 설명하고 후속 구간에서 오차를 확인할 수 있습니다. 공식 연구 데이터를 실행 시 읽거나, 이용 권한이 있는 시세 CSV를 로컬에서 분석합니다.
+
 ## 포함된 실데이터 연동 방식
 1. **GitHub Actions 일일 자동 수집 (`scripts/fetch_real_data.py`)**: 평일 오전 7시(KST)마다 `yfinance`와 Frankfurter 환율 API로 삼성전자(`005930.KS`), `AAPL`, `MSFT`, `VOO`의 최신 주가·EPS·BPS·PER·ROE·영업현금흐름(OCF)·부채비율과 USD/KRW 환율을 `data/market_data.json`에 자동 업데이트합니다.
 2. **브라우저 실시간 환율 조회**: 접속 시 Frankfurter 공식 API(`https://api.frankfurter.app`)에서 실시간 USD/KRW 환율을 바로 가져옵니다.
