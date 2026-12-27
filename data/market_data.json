@@ -1,0 +1,70 @@
+{
+  "updatedAt": "2026-12-24 종가 기준 (초기 스냅샷)",
+  "usdKrw": 1333.29,
+  "fxDate": "2026-12-24",
+  "quotes": {
+    "005930": {
+      "symbol": "005930",
+      "name": "삼성전자 (KRX)",
+      "currency": "KRW",
+      "price": 183700,
+      "changePct": 1.60,
+      "eps": 31948.28,
+      "per": 5.75,
+      "divYield": 3.22,
+      "high52w": 374500,
+      "low52w": 110900,
+      "bps": null,
+      "growth": null,
+      "roe": null,
+      "debt": null,
+      "ocf": null,
+      "ni": null
+    },
+    "AAPL": {
+      "symbol": "AAPL",
+      "name": "Apple Inc (NASDAQ)",
+      "currency": "USD",
+      "price": 345.67,
+      "changePct": 0.95,
+      "eps": 8.98,
+      "per": 38.50,
+      "divYield": 0.31,
+      "high52w": 360.83,
+      "low52w": 243.42,
+      "bps": null,
+      "growth": null,
+      "roe": null,
+      "debt": null,
+      "ocf": null,
+      "ni": null
+    },
+    "MSFT": {
+      "symbol": "MSFT",
+      "name": "Microsoft Corp (NASDAQ)",
+      "currency": "USD",
+      "price": 466.63,
+      "changePct": 1.40,
+      "eps": 19.15,
+      "per": 24.37,
+      "divYield": 0.84,
+      "high52w": 559.15,
+      "low52w": 349.20,
+      "bps": null,
+      "growth": null,
+      "roe": null,
+      "debt": null,
+      "ocf": null,
+      "ni": null
+    },
+    "VOO": {
+      "symbol": "VOO",
+      "name": "Vanguard S&P 500 ETF",
+      "currency": "USD",
+      "price": 680.68,
+      "changePct": 0.78,
+      "high52w": 718.47,
+      "low52w": 578.46
+    }
+  }
+}
