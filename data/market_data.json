@@ -1,5 +1,5 @@
 {
-  "updatedAt": "GitHub Actions 자동 갱신 (2026-12-27 13:21 KST)",
+  "updatedAt": "GitHub Actions 자동 갱신 (2026-12-28 10:50 KST)",
   "usdKrw": 1334.75,
   "fxDate": "2026-12-24",
   "quotes": {
@@ -7,8 +7,8 @@
       "symbol": "005930",
       "name": "삼성전자 (KRX)",
       "currency": "KRW",
-      "price": 183700.0,
-      "changePct": 1.6,
+      "price": 180200.0,
+      "changePct": -1.91,
       "eps": null,
       "bps": null,
       "per": null,
@@ -61,7 +61,7 @@
       "price": 680.68,
       "changePct": 0.78,
       "eps": null,
-      "bps": null,
+      "bps": 390.85,
       "per": 22.46,
       "growth": null,
       "roe": null,
