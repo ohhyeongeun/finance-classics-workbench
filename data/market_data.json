@@ -1,5 +1,5 @@
 {
-  "updatedAt": "GitHub Actions 자동 갱신 (2027-01-01 11:19 KST)",
+  "updatedAt": "GitHub Actions 자동 갱신 (2027-01-02 13:39 KST)",
   "usdKrw": 1328.35,
   "fxDate": "2026-12-31",
   "quotes": {
@@ -61,7 +61,7 @@
       "price": 665.01,
       "changePct": -0.87,
       "eps": null,
-      "bps": null,
+      "bps": 390.85,
       "per": 21.95,
       "growth": null,
       "roe": null,
