@@ -5,6 +5,7 @@ import argparse
 import csv
 import datetime as dt
 import io
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -32,7 +33,7 @@ def month(x):
 def ordinal(x):
     return int(x[:4])*12+int(x[5:])
 
-def fetch_zip(name, directory=None):
+def fetch_zip(name, directory=None, *, hashes=None):
     archive, member = FILES[name]
     if directory is None:
         req=Request(BASE+archive,headers={"User-Agent":"FinanceClassicsFactorLab/1.0"})
@@ -44,6 +45,8 @@ def fetch_zip(name, directory=None):
     else:
         with (directory/archive).open("rb") as f: raw=f.read(CAP+1)
     if len(raw)>CAP: raise ValueError("Research-data archive is too large.")
+    if hashes is not None:
+        hashes[name] = hashlib.sha256(raw).hexdigest()
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         if z.getinfo(member).file_size>CAP: raise ValueError("Research-data CSV is too large.")
         return z.read(member).decode("utf-8-sig",errors="replace")
@@ -80,31 +83,43 @@ def table(text, first_column, section=None):
     if not output: raise ValueError("Research monthly block missing or empty.")
     return output
 
+def daily_prices(stream, unadjusted=False):
+    """Validate a local CSV once, sharing the price basis with the offline lab."""
+    reader = csv.DictReader(stream, strict=True)
+    fields = reader.fieldnames or []
+    cols = {x.strip().casefold(): x for x in fields}
+    column = "close" if unadjusted else "adj close"
+    if len(cols) != len(fields) or "date" not in cols or column not in cols:
+        raise ValueError("CSV needs Date and Adj Close (or --price-only for Date and Close).")
+    daily = {}
+    for row in reader:
+        if None in row or None in row.values():
+            raise ValueError("Invalid price CSV row width.")
+        day = row[cols["date"]]
+        if dt.date.fromisoformat(day).isoformat() != day or day in daily:
+            raise ValueError("Dates must be unique ISO YYYY-MM-DD values.")
+        value = float(row[cols[column]])
+        if not math.isfinite(value) or value <= 0:
+            raise ValueError("CSV prices must be positive, finite values.")
+        daily[day] = value
+    return daily
+
+
+def month_ends(daily):
+    endpoints = {}
+    for day in sorted(daily):
+        endpoints[day[:7]] = day
+    return list(endpoints.values())
+
+
 def prices(path, unadjusted=False):
-    with path.open("r",encoding="utf-8-sig",newline="") as f:
-        reader=csv.DictReader(f)
-        cols={x.strip().casefold(): x for x in (reader.fieldnames or [])}
-        column=("close" if unadjusted else "adj close")
-        if "date" not in cols or column not in cols:
-            raise ValueError("CSV needs Date and Adj Close (or --price-only for Date and Close).")
-        endpoints={}
-        seen=set()
-        for r in reader:
-            s=r[cols["date"]]
-            date=dt.date.fromisoformat(s)
-            if date.isoformat()!=s or date in seen:
-                raise ValueError("Dates must be unique ISO YYYY-MM-DD values.")
-            seen.add(date)
-            value=float(r[cols[column]])
-            if not math.isfinite(value) or value<=0:
-                raise ValueError("CSV prices must be positive, finite values.")
-            k=s[:7]
-            if k not in endpoints or date>endpoints[k][0]: endpoints[k]=(date,value)
-        months=sorted(endpoints)
+    with path.open("r", encoding="utf-8-sig", newline="") as f:
+        daily = daily_prices(f, unadjusted)
+    ends = month_ends(daily)
     # Conservative rule: last provided month may be partial.
-    return {b:(endpoints[b][1]/endpoints[a][1]-1)
-            for a,b in zip(months,months[1:-1])
-            if ordinal(b)-ordinal(a)==1}
+    return {b[:7]: daily[b] / daily[a] - 1
+            for a, b in zip(ends, ends[1:-1])
+            if ordinal(b[:7]) - ordinal(a[:7]) == 1}
 
 def dot(a,b):
     return math.fsum(x*y for x,y in zip(a,b,strict=True))
@@ -207,7 +222,7 @@ def main(argv=None):
                  for s,t in payloads.items()},
              **summary}
         print(json.dumps(out,indent=2,allow_nan=False))
-    except (ValueError,ArithmeticError,OSError,TypeError,KeyError,zipfile.BadZipFile) as e:
+    except (csv.Error,ValueError,ArithmeticError,OSError,TypeError,KeyError,zipfile.BadZipFile) as e:
         print(f"Factor lab: {e}",file=sys.stderr)
         return 1
     return 0
