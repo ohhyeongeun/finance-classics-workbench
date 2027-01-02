@@ -1,0 +1,80 @@
+name: Factor lab checks
+
+on:
+  pull_request:
+    paths:
+      - 'factor-lab/**'
+      - '.github/workflows/factor-lab.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Test factor lab, costs, failure cases and reproducibility
+        run: python3 -B -m unittest discover -s factor-lab -v
+
+  french:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Stage official French archives and pinned historical sample in runner temp
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -eu
+          mkdir prices factors
+          fetch() {
+            curl --fail --silent --show-error --retry 2 --max-time 30 --max-filesize 8388608 \
+              --proto '=https' --output "$2" "$1"
+          }
+          for name in F-F_Research_Data_Factors_CSV.zip F-F_Momentum_Factor_CSV.zip; do
+            fetch "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/$name" "factors/$name"
+          done
+          fetch 'https://raw.githubusercontent.com/wesm/pydata-book/a892791ce5a3831134cfa2989033ecbb9289f1ea/examples/stock_px.csv' stock_px.csv
+          python3 - <<'PY'
+          import csv, hashlib, io, pathlib
+          raw = pathlib.Path("stock_px.csv").read_bytes().replace(b"\r\n", b"\n")
+          assert hashlib.sha256(raw).hexdigest() == "36a2ffe3841b7a2a429d45735ae80b4a410a72d7fb6f07e5feee52180d788dc7"
+          rows = list(csv.DictReader(io.StringIO(raw.decode("ascii"))))
+          for symbol in ("AAPL", "MSFT", "XOM", "SPX"):
+              with open("prices/" + symbol + ".csv", "w", newline="") as f:
+                  out = csv.writer(f, lineterminator="\n")
+                  out.writerow(["Date", "Close"])
+                  out.writerows((row[""][:10], row[symbol]) for row in rows)
+          PY
+      - name: Run twice offline and check 59 training and 45 held-out months
+        run: |
+          set -eu
+          for run in first second; do
+            python3 -B factor-lab/backtest.py --input "$RUNNER_TEMP/prices" \
+              --assets AAPL MSFT XOM --benchmark SPX --kind real --basis unknown \
+              --as-of 2011-10-14 --test-start 2008-01 --source pydata-book-a892791-stock_px \
+              --factors-dir "$RUNNER_TEMP/factors" --out "$RUNNER_TEMP/$run" > /dev/null
+          done
+          cd "$RUNNER_TEMP"
+          cmp first/report.json second/report.json
+          cmp first/ledger.csv second/ledger.csv
+          python3 - <<'PY'
+          import hashlib, json, math, pathlib
+          report = json.loads(pathlib.Path("first/report.json").read_bytes())
+          fit = report["net_factor_lab"]
+          hashes = report["data"]["factor_zip_sha256"]
+          for key, name in (("ff3", "F-F_Research_Data_Factors_CSV.zip"), ("mom", "F-F_Momentum_Factor_CSV.zip")):
+              assert hashes[key] == hashlib.sha256((pathlib.Path("factors") / name).read_bytes()).hexdigest()
+          assert fit["training"]["months"] == 59 and fit["held_out"]["months"] == 45
+          assert not any(fit["missing_months_by_input"].values())
+          assert all(map(math.isfinite, fit["coefficients"].values()))
+          assert math.isfinite(fit["held_out"]["rmse_pct"])
+          net = report["summary"]["full"]["comparison"]["net"]["total_return"]
+          assert math.isclose(net, 5.655640254181207, abs_tol=1e-10, rel_tol=0)
+          print(json.dumps({"archives": hashes, "fit": fit}, sort_keys=True))
+          PY
